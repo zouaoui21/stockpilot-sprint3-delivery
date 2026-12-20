@@ -12,7 +12,8 @@ public class DatabaseInitializer {
     private static final List<Migration> MIGRATIONS = List.of(
             new Migration(1, "Create initial StockPilot tables", "/database/V1__core_schema.sql"),
             new Migration(2, "Seed authorization roles and permissions", "/database/V2__authorization_seed.sql"),
-            new Migration(3, "Add registration approval and password recovery", "/database/V3__account_recovery.sql"));
+            new Migration(3, "Add registration approval and password recovery", "/database/V3__account_recovery.sql"),
+            new Migration(4, "Add inventory, purchasing, sales and stock operations", "/database/V4__sprint2_operations.sql"));
 
     private final ConnectionProvider connectionProvider;
     private final TransactionManager transactionManager;

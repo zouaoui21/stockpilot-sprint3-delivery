@@ -1,0 +1,8 @@
+target/
+.idea/
+.vscode/
+*.iml
+.env
+.env.*
+config/application-local.properties
+docker/

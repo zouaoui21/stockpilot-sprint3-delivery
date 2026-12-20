@@ -30,7 +30,8 @@
         <HBox alignment="CENTER_LEFT" spacing="16" prefHeight="56" styleClass="top-bar">
             <Label fx:id="screenTitle" text="Dashboard" styleClass="screen-title" HBox.hgrow="ALWAYS" />
             <ComboBox promptText="All warehouses" prefWidth="180" accessibleText="Select warehouse" />
-            <Button text="Notifications" styleClass="secondary-button" accessibleText="Open notifications" />
+            <Button fx:id="notificationsButton" text="Notifications" styleClass="secondary-button"
+                    accessibleText="Open notifications" onAction="#openNotifications" />
             <VBox spacing="2" styleClass="user-summary">
                 <Label fx:id="userName" text="User" styleClass="user-name" />
                 <Label fx:id="userRole" text="Role" styleClass="user-role" />

@@ -1,25 +1,53 @@
 package com.stockpilot.app;
 
+import com.stockpilot.command.CommandExecutor;
+import com.stockpilot.controller.CustomerWorkspace;
+import com.stockpilot.controller.GoodsReceiptWorkspace;
+import com.stockpilot.controller.InventoryWorkspace;
+import com.stockpilot.controller.InvoiceWorkspace;
 import com.stockpilot.controller.LoginController;
 import com.stockpilot.controller.MainShellController;
+import com.stockpilot.controller.MovementHistoryWorkspace;
+import com.stockpilot.controller.PurchaseOrderWorkspace;
+import com.stockpilot.controller.ReferenceDataWorkspace;
+import com.stockpilot.controller.ReturnWorkspace;
+import com.stockpilot.controller.SalesWorkspace;
+import com.stockpilot.controller.StocktakeWorkspace;
+import com.stockpilot.controller.TransferWorkspace;
+import com.stockpilot.controller.UserManagementWorkspace;
 import com.stockpilot.database.ConnectionProvider;
 import com.stockpilot.database.DatabaseConfig;
 import com.stockpilot.database.DatabaseInitializer;
-import com.stockpilot.database.TransactionManager;
 import com.stockpilot.database.SmtpConfig;
-import com.stockpilot.repository.JdbcUserRepository;
-import com.stockpilot.repository.JdbcReferenceDataRepository;
+import com.stockpilot.database.TransactionManager;
+import com.stockpilot.inventory.LowStockObserver;
+import com.stockpilot.inventory.StockEventPublisher;
+import com.stockpilot.inventory.WeightedAverageCostStrategy;
+import com.stockpilot.notification.NotificationFactory;
+import com.stockpilot.repository.JdbcInventoryRepository;
+import com.stockpilot.repository.JdbcLookupRepository;
+import com.stockpilot.repository.JdbcNotificationRepository;
+import com.stockpilot.repository.JdbcOperationsRepository;
 import com.stockpilot.repository.JdbcPasswordRecoveryRepository;
+import com.stockpilot.repository.JdbcPurchasingRepository;
+import com.stockpilot.repository.JdbcReferenceDataRepository;
+import com.stockpilot.repository.JdbcSalesRepository;
 import com.stockpilot.repository.JdbcUserManagementRepository;
+import com.stockpilot.repository.JdbcUserRepository;
 import com.stockpilot.security.PasswordHasher;
 import com.stockpilot.security.SessionContext;
 import com.stockpilot.service.AuthenticationService;
-import com.stockpilot.service.ReferenceDataService;
+import com.stockpilot.service.InventoryService;
+import com.stockpilot.service.NotificationService;
 import com.stockpilot.service.PasswordRecoveryService;
+import com.stockpilot.service.PurchaseOrderService;
+import com.stockpilot.service.ReferenceDataService;
+import com.stockpilot.service.ReturnService;
+import com.stockpilot.service.SalesService;
 import com.stockpilot.service.SmtpEmailSender;
+import com.stockpilot.service.StocktakeService;
+import com.stockpilot.service.TransferService;
 import com.stockpilot.service.UserManagementService;
-import com.stockpilot.controller.ReferenceDataWorkspace;
-import com.stockpilot.controller.UserManagementWorkspace;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
@@ -27,6 +55,7 @@ import javafx.stage.Stage;
 
 import java.io.IOException;
 import java.sql.DriverManager;
+import java.time.Clock;
 
 public class StockPilotApplication extends Application {
     private static final double WINDOW_WIDTH = 1366;
@@ -42,6 +71,13 @@ public class StockPilotApplication extends Application {
     private ReferenceDataService referenceDataService;
     private UserManagementService userManagementService;
     private PasswordRecoveryService passwordRecoveryService;
+    private InventoryService inventoryService;
+    private PurchaseOrderService purchaseOrderService;
+    private SalesService salesService;
+    private TransferService transferService;
+    private ReturnService returnService;
+    private StocktakeService stocktakeService;
+    private NotificationService notificationService;
 
     @Override
     public void start(Stage stage) throws IOException {
@@ -63,10 +99,36 @@ public class StockPilotApplication extends Application {
                 userRepository,
                 transactionManager,
                 passwordHasher);
+        createSprint2Services(connectionProvider, transactionManager);
 
         primaryStage.setTitle("StockPilot");
         showLogin();
         stage.show();
+    }
+
+    /** Sprint 2: inventory engine, purchasing, sales, transfers, returns, stocktakes and notifications. */
+    private void createSprint2Services(ConnectionProvider connections, TransactionManager transactions) {
+        JdbcNotificationRepository notifications = new JdbcNotificationRepository();
+        NotificationFactory notificationFactory = new NotificationFactory();
+        StockEventPublisher stockEvents = new StockEventPublisher();
+        stockEvents.subscribe(new LowStockObserver(notificationFactory, notifications));
+        CommandExecutor commands = new CommandExecutor(transactions, sessionContext);
+        JdbcLookupRepository lookups = new JdbcLookupRepository();
+        JdbcPurchasingRepository purchasing = new JdbcPurchasingRepository();
+        JdbcSalesRepository sales = new JdbcSalesRepository();
+        JdbcOperationsRepository operations = new JdbcOperationsRepository();
+
+        inventoryService = new InventoryService(new JdbcInventoryRepository(), new WeightedAverageCostStrategy(),
+                stockEvents, connections, transactions, sessionContext);
+        purchaseOrderService = new PurchaseOrderService(purchasing, lookups, inventoryService, commands,
+                notificationFactory, notifications, connections, transactions, sessionContext, Clock.systemDefaultZone());
+        salesService = new SalesService(sales, lookups, inventoryService, commands, connections, transactions, sessionContext);
+        transferService = new TransferService(operations, inventoryService, commands, connections, transactions, sessionContext);
+        returnService = new ReturnService(operations, sales, purchasing, inventoryService, commands, connections,
+                transactions, sessionContext);
+        stocktakeService = new StocktakeService(operations, lookups, inventoryService, commands, connections, transactions,
+                sessionContext);
+        notificationService = new NotificationService(notifications, connections, transactions, sessionContext);
     }
 
     private void showLogin() {
@@ -84,7 +146,7 @@ public class StockPilotApplication extends Application {
         FXMLLoader loader = new FXMLLoader(StockPilotApplication.class.getResource("/fxml/MainShell.fxml"));
         loader.setControllerFactory(type -> {
             if (type == MainShellController.class) {
-                return new MainShellController(sessionContext, this::showLogin, this::loadWorkspace);
+                return new MainShellController(sessionContext, this::showLogin, this::loadWorkspace, notificationService);
             }
             throw new IllegalArgumentException("Unsupported controller: " + type.getName());
         });
@@ -100,8 +162,20 @@ public class StockPilotApplication extends Application {
             default -> null;
         };
         if(area!=null)return new ReferenceDataWorkspace(area,referenceDataService,sessionContext).node();
-        if("Users & roles".equals(name))return new UserManagementWorkspace(userManagementService,sessionContext).node();
-        return null;
+        return switch (name) {
+            case "Users & roles" -> new UserManagementWorkspace(userManagementService, sessionContext).node();
+            case "Customers" -> new CustomerWorkspace(salesService, sessionContext).node();
+            case "Inventory" -> new InventoryWorkspace(inventoryService, referenceDataService, sessionContext).node();
+            case "Stock movements" -> new MovementHistoryWorkspace(inventoryService, referenceDataService).node();
+            case "Transfers" -> new TransferWorkspace(transferService, referenceDataService, sessionContext).node();
+            case "Stocktakes" -> new StocktakeWorkspace(stocktakeService, referenceDataService, sessionContext).node();
+            case "Purchase orders" -> new PurchaseOrderWorkspace(purchaseOrderService, referenceDataService, sessionContext).node();
+            case "Goods receipts" -> new GoodsReceiptWorkspace(purchaseOrderService, sessionContext).node();
+            case "Sales & checkout" -> new SalesWorkspace(salesService, referenceDataService, sessionContext).node();
+            case "Invoices" -> new InvoiceWorkspace(salesService).node();
+            case "Returns" -> new ReturnWorkspace(returnService, salesService, purchaseOrderService, sessionContext).node();
+            default -> null;
+        };
     }
 
     private void setScene(FXMLLoader loader, double width, double height, double minimumWidth,

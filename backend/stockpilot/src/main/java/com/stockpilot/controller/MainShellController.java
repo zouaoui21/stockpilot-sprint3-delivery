@@ -2,6 +2,7 @@ package com.stockpilot.controller;
 
 import com.stockpilot.model.AuthenticatedUser;
 import com.stockpilot.security.SessionContext;
+import com.stockpilot.service.NotificationService;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.scene.control.Button;
@@ -28,16 +29,26 @@ public class MainShellController {
     @FXML
     private Label userRole;
 
+    @FXML
+    private Button notificationsButton;
+
     private Button activeNavigationButton;
     private Button dashboardButton;
     private final SessionContext sessionContext;
     private final Runnable signOutAction;
     private final Function<String, Node> workspaceLoader;
+    private final NotificationService notificationService;
 
     public MainShellController(SessionContext sessionContext, Runnable signOutAction, Function<String, Node> workspaceLoader) {
+        this(sessionContext, signOutAction, workspaceLoader, null);
+    }
+
+    public MainShellController(SessionContext sessionContext, Runnable signOutAction, Function<String, Node> workspaceLoader,
+                               NotificationService notificationService) {
         this.sessionContext = sessionContext;
         this.signOutAction = signOutAction;
         this.workspaceLoader = workspaceLoader;
+        this.notificationService = notificationService;
     }
 
     @FXML
@@ -73,6 +84,22 @@ public class MainShellController {
         if (dashboardButton != null) {
             selectWorkspace(dashboardButton, "Dashboard");
         }
+    }
+
+    @FXML
+    private void openNotifications() {
+        if (notificationService != null) {
+            NotificationDialog.show(notificationService, this::refreshNotificationCount);
+        }
+    }
+
+    /** Shows the unread count on the top-bar button; refreshed whenever the user changes workspace. */
+    private void refreshNotificationCount() {
+        if (notificationService == null || notificationsButton == null) {
+            return;
+        }
+        Ui.run(null, "", notificationService::unreadCount, unread -> notificationsButton.setText(
+                unread == 0 ? "Notifications" : "Notifications (" + unread + ")"));
     }
 
     @FXML
@@ -118,6 +145,7 @@ public class MainShellController {
     }
 
     private void showWorkspace(String workspaceName) {
+        refreshNotificationCount();
         screenTitle.setText(workspaceName);
         contentPane.getChildren().clear();
         Node workspace = workspaceLoader.apply(workspaceName);

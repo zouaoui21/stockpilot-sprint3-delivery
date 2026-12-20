@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="7351df7d-feee-4754-b161-6e0a32561457" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/stockpilot/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/stockpilot/.gitignore" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/stockpilot/pom.xml" beforeDir="false" afterPath="$PROJECT_DIR$/stockpilot/pom.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/stockpilot/src/main/java/com/stockpilot/app/StockPilotApplication.java" beforeDir="false" afterPath="$PROJECT_DIR$/stockpilot/src/main/java/com/stockpilot/app/StockPilotApplication.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/stockpilot/src/main/java/com/stockpilot/controller/MainShellController.java" beforeDir="false" afterPath="$PROJECT_DIR$/stockpilot/src/main/java/com/stockpilot/controller/MainShellController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/stockpilot/src/main/java/com/stockpilot/database/DatabaseInitializer.java" beforeDir="false" afterPath="$PROJECT_DIR$/stockpilot/src/main/java/com/stockpilot/database/DatabaseInitializer.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/stockpilot/src/main/resources/css/styles.css" beforeDir="false" afterPath="$PROJECT_DIR$/stockpilot/src/main/resources/css/styles.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/stockpilot/src/main/resources/fxml/MainShell.fxml" beforeDir="false" afterPath="$PROJECT_DIR$/stockpilot/src/main/resources/fxml/MainShell.fxml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/stockpilot/src/test/java/com/stockpilot/database/DatabaseInitializerIntegrationTest.java" beforeDir="false" afterPath="$PROJECT_DIR$/stockpilot/src/test/java/com/stockpilot/database/DatabaseInitializerIntegrationTest.java" afterDir="false" />
+    </list>
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$/.." />
+  </component>
+  <component name="MavenRunner">
+    <option name="vmOptions" value="-Djava.net.preferIPv4Stack=true" />
+  </component>
+  <component name="ProjectColorInfo"><![CDATA[{
+  "associatedIndex": 3,
+  "fromUser": false
+}]]></component>
+  <component name="ProjectId" id="3Nezkxb5ikDXKkLEPJb3CQrDQwf" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "codeWithMe.voiceChat.enabledByDefault": "false",
+    "git-widget-placeholder": "main",
+    "kotlin-language-version-configured": "true",
+    "last_opened_file_path": "C:/Users/Betech/Downloads/StockPilot-Sprint2/StockPilot/backend",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "project.structure.last.edited": "Project",
+    "project.structure.proportion": "0.0",
+    "project.structure.side.proportion": "0.0",
+    "settings.editor.selected.configurable": "reference.settings.project.maven.runner"
+  }
+}]]></component>
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-jdk-30f59d01ecdd-a203e0a19954-intellij.indexing.shared.core-IU-262.10968.63" />
+        <option value="bundled-js-predefined-d6986cc7102b-4abd2a77f808-JavaScript-IU-262.10968.63" />
+      </set>
+    </attachedChunks>
+  </component>
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="7351df7d-feee-4754-b161-6e0a32561457" name="Changes" comment="" />
+      <created>1797622469081</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1797622469081</updated>
+    </task>
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+  <component name="Vcs.Log.Tabs.Properties">
+    <option name="TAB_STATES">
+      <map>
+        <entry key="MAIN">
+          <value>
+            <State />
+          </value>
+        </entry>
+      </map>
+    </option>
+  </component>
+  <component name="XSLT-Support.FileAssociations.UIState">
+    <expand />
+    <select />
+  </component>
+</project>

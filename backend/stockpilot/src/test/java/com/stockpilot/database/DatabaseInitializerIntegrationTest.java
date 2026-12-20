@@ -47,7 +47,7 @@ class DatabaseInitializerIntegrationTest {
              Statement statement = connection.createStatement()) {
             try (var result = statement.executeQuery("SELECT COUNT(*) FROM schema_migrations")) {
                 result.next();
-                assertEquals(3, result.getInt(1));
+                assertEquals(4, result.getInt(1));
             }
             try (var result = statement.executeQuery("SELECT COUNT(*) FROM roles")) {
                 result.next();

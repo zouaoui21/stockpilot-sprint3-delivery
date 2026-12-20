@@ -1,0 +1,67 @@
+# StockPilot - local environment
+#
+#   docker compose up -d              -> MySQL (port 3307) + phpMyAdmin (http://localhost:8081)
+#   docker compose --profile test run --rm tests
+#                                     -> builds the project and runs all tests (unit + MySQL integration)
+#   docker compose down               -> stops everything (data is kept)
+#   docker compose down -v            -> stops everything and DELETES the database
+#
+# StockPilot itself is a JavaFX desktop app: it runs on Windows (start-stockpilot.bat)
+# and connects to this MySQL through config/application-local.properties.
+
+name: stockpilot
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: stockpilot-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${STOCKPILOT_DB_NAME:-stockpilot}
+      MYSQL_USER: ${STOCKPILOT_DB_USERNAME:-stockpilot_app}
+      MYSQL_PASSWORD: ${STOCKPILOT_DB_PASSWORD}
+      TZ: UTC
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+    ports:
+      - "${MYSQL_HOST_PORT:-3307}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./docker/mysql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  phpmyadmin:
+    image: phpmyadmin:5
+    container_name: stockpilot-phpmyadmin
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+    ports:
+      - "${PHPMYADMIN_HOST_PORT:-8081}:80"
+
+  tests:
+    profiles: ["test"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      STOCKPILOT_DB_URL: jdbc:mysql://mysql:3306/stockpilot_test?serverTimezone=UTC&allowPublicKeyRetrieval=true&useSSL=false
+      STOCKPILOT_DB_USERNAME: ${STOCKPILOT_DB_USERNAME:-stockpilot_app}
+      STOCKPILOT_DB_PASSWORD: ${STOCKPILOT_DB_PASSWORD}
+
+volumes:
+  mysql-data:

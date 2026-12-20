@@ -251,3 +251,21 @@
 .login-status {
     -fx-padding: 6 0;
 }
+
+/* Sprint 2: stock status rows and tabbed workspaces */
+.table-row-cell.stock-low {
+    -fx-background-color: #fff7e6;
+}
+
+.table-row-cell.stock-out {
+    -fx-background-color: #fdecec;
+}
+
+.table-row-cell.stock-low:selected,
+.table-row-cell.stock-out:selected {
+    -fx-background-color: -fx-selection-bar;
+}
+
+.tab-pane > .tab-header-area {
+    -fx-padding: 0 0 6 0;
+}
