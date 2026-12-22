@@ -1,7 +1,10 @@
 package com.stockpilot.app;
 
+import com.stockpilot.activity.ActivityLogListener;
 import com.stockpilot.command.CommandExecutor;
+import com.stockpilot.controller.ActivityLogWorkspace;
 import com.stockpilot.controller.CustomerWorkspace;
+import com.stockpilot.controller.DashboardWorkspace;
 import com.stockpilot.controller.GoodsReceiptWorkspace;
 import com.stockpilot.controller.InventoryWorkspace;
 import com.stockpilot.controller.InvoiceWorkspace;
@@ -10,6 +13,7 @@ import com.stockpilot.controller.MainShellController;
 import com.stockpilot.controller.MovementHistoryWorkspace;
 import com.stockpilot.controller.PurchaseOrderWorkspace;
 import com.stockpilot.controller.ReferenceDataWorkspace;
+import com.stockpilot.controller.ReportsWorkspace;
 import com.stockpilot.controller.ReturnWorkspace;
 import com.stockpilot.controller.SalesWorkspace;
 import com.stockpilot.controller.StocktakeWorkspace;
@@ -19,11 +23,14 @@ import com.stockpilot.database.ConnectionProvider;
 import com.stockpilot.database.DatabaseConfig;
 import com.stockpilot.database.DatabaseInitializer;
 import com.stockpilot.database.SmtpConfig;
+import com.stockpilot.dashboard.DashboardFacade;
 import com.stockpilot.database.TransactionManager;
 import com.stockpilot.inventory.LowStockObserver;
 import com.stockpilot.inventory.StockEventPublisher;
 import com.stockpilot.inventory.WeightedAverageCostStrategy;
 import com.stockpilot.notification.NotificationFactory;
+import com.stockpilot.repository.JdbcActivityLogRepository;
+import com.stockpilot.repository.JdbcDashboardRepository;
 import com.stockpilot.repository.JdbcInventoryRepository;
 import com.stockpilot.repository.JdbcLookupRepository;
 import com.stockpilot.repository.JdbcNotificationRepository;
@@ -31,17 +38,24 @@ import com.stockpilot.repository.JdbcOperationsRepository;
 import com.stockpilot.repository.JdbcPasswordRecoveryRepository;
 import com.stockpilot.repository.JdbcPurchasingRepository;
 import com.stockpilot.repository.JdbcReferenceDataRepository;
+import com.stockpilot.repository.JdbcReportRepository;
 import com.stockpilot.repository.JdbcSalesRepository;
 import com.stockpilot.repository.JdbcUserManagementRepository;
 import com.stockpilot.repository.JdbcUserRepository;
+import com.stockpilot.report.GrossProfitReportGenerator;
+import com.stockpilot.report.PurchasesReportGenerator;
+import com.stockpilot.report.SalesReportGenerator;
+import com.stockpilot.report.StockValuationReportGenerator;
 import com.stockpilot.security.PasswordHasher;
 import com.stockpilot.security.SessionContext;
+import com.stockpilot.service.ActivityLogService;
 import com.stockpilot.service.AuthenticationService;
 import com.stockpilot.service.InventoryService;
 import com.stockpilot.service.NotificationService;
 import com.stockpilot.service.PasswordRecoveryService;
 import com.stockpilot.service.PurchaseOrderService;
 import com.stockpilot.service.ReferenceDataService;
+import com.stockpilot.service.ReportService;
 import com.stockpilot.service.ReturnService;
 import com.stockpilot.service.SalesService;
 import com.stockpilot.service.SmtpEmailSender;
@@ -56,6 +70,7 @@ import javafx.stage.Stage;
 import java.io.IOException;
 import java.sql.DriverManager;
 import java.time.Clock;
+import java.util.List;
 
 public class StockPilotApplication extends Application {
     private static final double WINDOW_WIDTH = 1366;
@@ -78,6 +93,9 @@ public class StockPilotApplication extends Application {
     private ReturnService returnService;
     private StocktakeService stocktakeService;
     private NotificationService notificationService;
+    private ActivityLogService activityLogService;
+    private ReportService reportService;
+    private DashboardFacade dashboardFacade;
 
     @Override
     public void start(Stage stage) throws IOException {
@@ -129,6 +147,22 @@ public class StockPilotApplication extends Application {
         stocktakeService = new StocktakeService(operations, lookups, inventoryService, commands, connections, transactions,
                 sessionContext);
         notificationService = new NotificationService(notifications, connections, transactions, sessionContext);
+        createSprint3Services(connections, transactions, commands);
+    }
+
+    /** Sprint 3: activity log (Observer on the command executor), reports (Strategy) and dashboard (Facade). */
+    private void createSprint3Services(ConnectionProvider connections, TransactionManager transactions,
+                                       CommandExecutor commands) {
+        activityLogService = new ActivityLogService(new JdbcActivityLogRepository(), connections, transactions,
+                sessionContext);
+        commands.addListener(new ActivityLogListener(activityLogService));
+        purchaseOrderService.setActivityRecorder(activityLogService);
+        JdbcReportRepository reportData = new JdbcReportRepository();
+        reportService = new ReportService(List.of(new SalesReportGenerator(reportData),
+                new PurchasesReportGenerator(reportData), new GrossProfitReportGenerator(reportData),
+                new StockValuationReportGenerator(reportData)), connections, transactions, sessionContext);
+        dashboardFacade = new DashboardFacade(inventoryService, notificationService, new JdbcDashboardRepository(),
+                connections, transactions, sessionContext, Clock.systemDefaultZone());
     }
 
     private void showLogin() {
@@ -174,6 +208,9 @@ public class StockPilotApplication extends Application {
             case "Sales & checkout" -> new SalesWorkspace(salesService, referenceDataService, sessionContext).node();
             case "Invoices" -> new InvoiceWorkspace(salesService).node();
             case "Returns" -> new ReturnWorkspace(returnService, salesService, purchaseOrderService, sessionContext).node();
+            case "Dashboard" -> new DashboardWorkspace(dashboardFacade).node();
+            case "Reports" -> new ReportsWorkspace(reportService).node();
+            case "Activity log" -> new ActivityLogWorkspace(activityLogService).node();
             default -> null;
         };
     }

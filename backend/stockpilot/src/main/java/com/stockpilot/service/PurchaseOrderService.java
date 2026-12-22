@@ -1,5 +1,6 @@
 package com.stockpilot.service;
 
+import com.stockpilot.activity.ActivityRecorder;
 import com.stockpilot.command.CommandExecutor;
 import com.stockpilot.command.ReceiveGoodsCommand;
 import com.stockpilot.database.ConnectionProvider;
@@ -41,6 +42,7 @@ public class PurchaseOrderService extends ServiceSupport {
     private final NotificationWriter notificationWriter;
     private final OrderValidationHandler validation = OrderValidationHandler.defaultChain();
     private final Clock clock;
+    private ActivityRecorder activity = ActivityRecorder.NONE;
 
     public PurchaseOrderService(PurchasingRepository repository, LookupRepository lookups, InventoryService inventory,
                                 CommandExecutor executor, NotificationFactory notifications,
@@ -54,6 +56,14 @@ public class PurchaseOrderService extends ServiceSupport {
         this.notifications = notifications;
         this.notificationWriter = notificationWriter;
         this.clock = clock;
+    }
+
+    /**
+     * Sprint 3: lets the activity log record order approvals, cancellations and supplier invoices, which do not
+     * go through the command executor. Optional, so existing callers and tests are unaffected.
+     */
+    public void setActivityRecorder(ActivityRecorder recorder) {
+        this.activity = recorder == null ? ActivityRecorder.NONE : recorder;
     }
 
     // ---------------------------------------------------------------- queries
@@ -166,7 +176,7 @@ public class PurchaseOrderService extends ServiceSupport {
         }
         SupplierInvoiceInput clean = new SupplierInvoiceInput(input.supplierId(), input.orderId(), reference,
                 input.invoiceDate(), amount);
-        return write(c -> {
+        long invoiceId = write(c -> {
             if (lookups.isActive(c, Entity.SUPPLIER, clean.supplierId()).isEmpty()) {
                 throw new BusinessRuleException("The supplier no longer exists.");
             }
@@ -183,13 +193,15 @@ public class PurchaseOrderService extends ServiceSupport {
             }
             return repository.insertSupplierInvoice(c, clean, user.id());
         });
+        activity.record(user, "SUPPLIER_INVOICE_CREATE", "Record supplier invoice " + clean.reference());
+        return invoiceId;
     }
 
     // ---------------------------------------------------------------- helpers
 
     private void transition(AuthenticatedUser user, long orderId, java.util.function.Function<PurchaseOrderState,
             PurchaseOrderStatus> action, String reason, boolean revalidate) {
-        write(c -> {
+        Transitioned done = write(c -> {
             PurchaseOrderState state = state(c, orderId);
             PurchaseOrderStatus next = action.apply(state);
             PurchaseOrder order = repository.order(c, orderId).orElseThrow();
@@ -198,8 +210,14 @@ public class PurchaseOrderService extends ServiceSupport {
             }
             repository.updateStatus(c, orderId, next, user.id(), reason);
             notificationWriter.write(c, notifications.orderStatusChanged(order.orderNumber(), order.supplierName(), next));
-            return null;
+            return new Transitioned(next, "Order " + order.orderNumber() + " (" + order.supplierName() + ") is now "
+                    + next.label().toLowerCase());
         });
+        activity.record(user, "PURCHASE_ORDER_" + done.status().name(), done.description());
+    }
+
+    /** What a lifecycle transition did, kept for the activity log once the transaction has committed. */
+    private record Transitioned(PurchaseOrderStatus status, String description) {
     }
 
     private PurchaseOrderState state(Connection c, long orderId) throws SQLException {
